@@ -1,0 +1,46 @@
+/*
+ * Layout: below `lg` (992px) the category picker is a plain native <select>
+ * (d-lg-none in the template); at `lg` and up it's the vertical sidebar
+ * list (d-none d-lg-flex). A <select> needs no custom touch/scroll handling
+ * to work reliably on a phone, unlike a horizontally-scrolling button row.
+ */
+.challenge-filter-select {
+  font-weight: 600;
+}
+
+.challenge-filter-sidebar {
+  flex-direction: column;
+  gap: 0.375rem;
+  /* Sits below CTFd's fixed navbar (3.5rem tall) when scrolled. */
+  position: sticky;
+  top: calc(3.5rem + 1rem);
+  max-height: calc(100vh - 3.5rem - 2rem);
+  overflow-y: auto;
+}
+
+.challenge-filter-sidebar .list-group-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.challenge-filter-sidebar .list-group-item .badge {
+  flex-shrink: 0;
+}
+
+.challenge-filter-sidebar .list-group-item.active {
+  font-weight: 600;
+}
+
+.challenge-filter-content .category-header h3 {
+  word-break: break-word;
+}
+
+@media (max-width: 420px) {
+  .challenge-filter-content .challenge-inner p {
+    font-size: 0.9rem;
+  }
+}
