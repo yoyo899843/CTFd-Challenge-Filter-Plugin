@@ -9,7 +9,7 @@
     </div>
   </div>
 
-  <div class="container-fluid challenge-filter-container">
+  <div class="container challenge-filter-container">
     <div class="row">
       <div class="col-md-12">
         {% include "components/errors.html" %}
@@ -17,7 +17,24 @@
     </div>
 
     <div
-      x-data="{...ChallengeBoard(), selectedCategory: 'all'}"
+      x-data="{
+        ...ChallengeBoard(),
+        selectedCategory: 'all',
+        selectedStatus: 'all',
+        scopeChallenges() {
+          return this.selectedCategory === 'all' ? this.challenges : this.getChallenges(this.selectedCategory);
+        },
+        matchesStatus(c) {
+          return this.selectedStatus === 'all' || (this.selectedStatus === 'solved') === !!c.solved_by_me;
+        },
+        filteredChallenges(category) {
+          return this.getChallenges(category).filter(c => this.matchesStatus(c));
+        },
+        visibleCategories() {
+          return (this.selectedCategory === 'all' ? this.getCategories() : [this.selectedCategory])
+            .filter(category => this.filteredChallenges(category).length);
+        },
+      }"
       @load-challenges.window="loadChallenges()"
       @load-challenge.window="loadChallenge($event.detail)"
     >
@@ -34,65 +51,52 @@
         </div>
       </div>
 
-      <div x-show="loaded" class="row challenge-filter-row">
-        <div class="col-12 col-lg-3 col-xl-2 challenge-filter-sidebar-wrap">
-          <!-- Below lg: a plain native <select> instead of the sidebar list.
-               A dropdown needs no custom touch/scroll handling to be usable
-               on a phone, unlike a horizontally-scrolling row of buttons. -->
-          <div class="d-lg-none mb-3">
-            <select class="form-select challenge-filter-select" x-model="selectedCategory">
-              <option value="all" x-text="'{% trans %}All Categories{% endtrans %}' + ' (' + challenges.filter(c => c.solved_by_me).length + '/' + challenges.length + ')'"></option>
-              <template x-for="category in getCategories()" :key="category">
-                <option
-                    :value="category"
-                    x-text="category + ' (' + getChallenges(category).filter(c => c.solved_by_me).length + '/' + getChallenges(category).length + ')'"
-                ></option>
-              </template>
-            </select>
-          </div>
-
-          <div class="challenge-filter-sidebar list-group d-none d-lg-flex">
-            <button
-                type="button"
-                class="list-group-item list-group-item-action"
-                :class="selectedCategory === 'all' ? 'active' : ''"
-                @click="selectedCategory = 'all'"
-            >
-              <span>{% trans %}All Categories{% endtrans %}</span>
-              <span
-                  class="badge rounded-pill bg-secondary"
-                  x-text="challenges.filter(c => c.solved_by_me).length + '/' + challenges.length"
-              ></span>
-            </button>
+      <div x-show="loaded">
+        <!-- Filter bar: sits above the challenge grid, right under the
+             "Challenges" title. Native <select>s on every screen size, so
+             many categories stay tidy and no touch/scroll handling is needed.
+             Side by side from md up, stacked on phones. -->
+        <div class="challenge-filter-bar d-flex flex-column flex-md-row gap-2 mb-3">
+          <select
+              class="form-select challenge-filter-select challenge-filter-category"
+              x-model="selectedCategory"
+              aria-label="{% trans %}Category{% endtrans %}"
+          >
+            <option value="all" x-text="'{% trans %}All Categories{% endtrans %}' + ' (' + challenges.filter(c => c.solved_by_me).length + '/' + challenges.length + ')'"></option>
             <template x-for="category in getCategories()" :key="category">
-              <button
-                  type="button"
-                  class="list-group-item list-group-item-action"
-                  :class="selectedCategory === category ? 'active' : ''"
-                  @click="selectedCategory = category"
-              >
-                <span x-text="category"></span>
-                <span
-                    class="badge rounded-pill"
-                    :class="getChallenges(category).length && getChallenges(category).every(c => c.solved_by_me) ? 'bg-success' : 'bg-secondary'"
-                    x-text="getChallenges(category).filter(c => c.solved_by_me).length + '/' + getChallenges(category).length"
-                ></span>
-              </button>
+              <option
+                  :value="category"
+                  x-text="category + ' (' + getChallenges(category).filter(c => c.solved_by_me).length + '/' + getChallenges(category).length + ')'"
+              ></option>
             </template>
-          </div>
+          </select>
+
+          <select
+              class="form-select challenge-filter-select challenge-filter-status"
+              x-model="selectedStatus"
+              aria-label="{% trans %}Status{% endtrans %}"
+          >
+            <option value="all" x-text="'{% trans %}All Statuses{% endtrans %}' + ' (' + scopeChallenges().length + ')'"></option>
+            <option value="unsolved" x-text="'{% trans %}Unsolved{% endtrans %}' + ' (' + scopeChallenges().filter(c => !c.solved_by_me).length + ')'"></option>
+            <option value="solved" x-text="'{% trans %}Solved{% endtrans %}' + ' (' + scopeChallenges().filter(c => c.solved_by_me).length + ')'"></option>
+          </select>
         </div>
 
-        <div class="col-12 col-lg-9 col-xl-10 challenge-filter-content">
-          <template x-for="(category, idx) in (selectedCategory === 'all' ? getCategories() : [selectedCategory])" :key="idx">
-            <div :class="selectedCategory === 'all' ? 'pt-5' : 'pt-3'">
+        <div class="challenge-filter-content">
+          <div class="text-center text-muted py-5" x-show="!visibleCategories().length">
+            {% trans %}No challenges match this filter.{% endtrans %}
+          </div>
+
+          <template x-for="category in visibleCategories()" :key="category">
+            <div :class="selectedCategory === 'all' ? 'pt-4' : 'pt-2'">
               <div class="category-header mb-3" x-show="selectedCategory === 'all'">
                 <h3 x-text="category"></h3>
               </div>
 
               <div class="category-challenges d-flex flex-column">
                 <div class="challenges-row row">
-                  <template x-for="(c, idx) in getChallenges(category)" :key="c.id">
-                    <div class="col-6 col-md-4 col-lg-4 col-xl-3 my-3">
+                  <template x-for="(c, idx) in filteredChallenges(category)" :key="c.id">
+                    <div class="col-6 col-md-4 col-lg-3 my-3">
                       <button
                           class="challenge-button btn btn-dark w-100 h-100"
                           :class="[

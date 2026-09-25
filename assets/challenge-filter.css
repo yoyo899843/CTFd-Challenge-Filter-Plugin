@@ -1,38 +1,22 @@
 /*
- * Layout: below `lg` (992px) the category picker is a plain native <select>
- * (d-lg-none in the template); at `lg` and up it's the vertical sidebar
- * list (d-none d-lg-flex). A <select> needs no custom touch/scroll handling
- * to work reliably on a phone, unlike a horizontally-scrolling button row.
+ * Layout: the category and status filters sit above the challenge grid,
+ * directly under the "Challenges" title, as native <select>s on every screen
+ * size. Dropdowns stay tidy with many categories and need no custom
+ * touch/scroll handling on a phone. They stack full-width below `md` and sit
+ * side by side at fixed widths from `md` up.
  */
 .challenge-filter-select {
   font-weight: 600;
 }
 
-.challenge-filter-sidebar {
-  flex-direction: column;
-  gap: 0.375rem;
-  /* Sits below CTFd's fixed navbar (3.5rem tall) when scrolled. */
-  position: sticky;
-  top: calc(3.5rem + 1rem);
-  max-height: calc(100vh - 3.5rem - 2rem);
-  overflow-y: auto;
-}
+@media (min-width: 768px) {
+  .challenge-filter-category {
+    width: 24rem;
+  }
 
-.challenge-filter-sidebar .list-group-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  cursor: pointer;
-  user-select: none;
-}
-
-.challenge-filter-sidebar .list-group-item .badge {
-  flex-shrink: 0;
-}
-
-.challenge-filter-sidebar .list-group-item.active {
-  font-weight: 600;
+  .challenge-filter-status {
+    width: 14rem;
+  }
 }
 
 .challenge-filter-content .category-header h3 {
